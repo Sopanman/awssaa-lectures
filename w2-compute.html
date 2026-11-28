@@ -403,14 +403,19 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
     <dl>
       <dt>ロードバランサー</dt><dd>利用者からの通信を1か所で受けて、後ろの複数の台に配る係</dd>
       <dt>ELB<small>Elastic Load Balancing</small></dt><dd>AWS のロードバランサーのサービス名。作るときに次の3種類から選ぶ</dd>
+      <dt>HTTP<small>HyperText Transfer Protocol</small></dt><dd>ブラウザやアプリがサーバーに「これをください」と頼み、サーバーが返すときの決まりごと。Web のやり取りはほぼこれ</dd>
+      <dt>HTTPS</dt><dd>HTTP のやり取りを <strong>TLS</strong> で暗号化して、途中で読まれないようにしたもの。暗号化に使う証明書はセキュリティ講義（ACM）で扱う</dd>
+      <dt>ステータスコード</dt><dd>サーバーの返事の1行目に付く、結果を表す番号。200 は成功、404 は見つからない</dd>
       <dt>ALB<small>Application Load Balancer</small></dt><dd>Web の通信（HTTP）の中身まで読んで配る。Web アプリ向け</dd>
       <dt>NLB<small>Network Load Balancer</small></dt><dd>中身は読まず、ポート番号だけ見て速く配る。<strong>固定の IP アドレス</strong>を持てる</dd>
       <dt>GWLB<small>Gateway Load Balancer</small></dt><dd>通信を丸ごと、他社製のファイアウォールや侵入検知装置（IDS）などの<strong>検査装置</strong>に通す</dd>
       <dt>リスナー</dt><dd>ロードバランサーが「何番ポートで受け付けるか」の設定</dd>
       <dt>ターゲットグループ</dt><dd>配り先の台をまとめた名簿。ロードバランサーはここに載っている台に配る</dd>
       <dt>ヘルスチェック</dt><dd>ロードバランサーが各台に定期的にアクセスして、ちゃんと応答するかを確かめること</dd>
+      <dt>DNS 名</dt><dd>IP アドレスの代わりに使う名前。DNS という仕組みに名前を問い合わせると、今の IP アドレスが返ってくる（VPC 講義で既出の Route 53 も DNS のサービス）</dd>
       <dt>Elastic IP<small>EIP</small></dt><dd>AWS で取得できる、変わらないパブリック IP アドレス</dd>
       <dt>WAF<small>AWS WAF（Web Application Firewall）</small></dt><dd>攻撃らしい Web の通信を見分けて止めるサービス。HTTP の中身を読んで判断する</dd>
+      <dt>Global Accelerator<small>AWS Global Accelerator</small></dt><dd>世界共通の固定 IP を2つ用意し、利用者の最寄りから AWS の回線で目的地まで運ぶサービス</dd>
       <dt>UDP</dt><dd>動画配信やゲームでよく使う、相手の確認を待たずに送り続ける通信の方式</dd>
     </dl>
   </div>
@@ -429,6 +434,28 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
   </div>
   <figcaption><strong>違いは「どこまで開けて読むか」。</strong>ALB は HTTP の中身（パスやホスト名）まで読むので、内容で振り分けたり WAF を付けたりできる。NLB はポートまでしか見ない代わりに速く、固定 IP を持てて UDP も通す。GWLB は中身を見ずに、通信を丸ごと仮想アプライアンス（他社製 FW など）へ渡す。</figcaption>
 </figure>
+  <h3>ALB が読む「HTTP の中身」とは</h3>
+  <p>図のいちばん右の層を、実物で見ます。ブラウザで <code>https://example.com/images/cat.png</code> を開くと、次のような文字がやり取りされます。</p>
+  <figure>
+  <div class="fig">
+    <svg viewBox="0 0 760 270" width="760" height="270" style="width:100%;min-width:560px;height:auto;display:block" role="img" aria-label="左はブラウザが送るリクエスト。1行目がメソッドとパス、続いてHostなどのヘッダー。右はサーバーが返すレスポンス。1行目がステータスコード200、続いてヘッダー、空行のあとに画像の本体。ALBはHostとパスを読んで振り分ける"><text x="10" y="22" font-size="12.5" fill="var(--ink)" text-anchor="start" font-weight="700">① ブラウザが送る（リクエスト）</text><rect x="10" y="34" width="360" height="160" rx="6" fill="var(--inset)" stroke="var(--ink-3)" stroke-width="1.2"/><rect x="22" y="50" width="144.79999999999998" height="24" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/><text x="26" y="67" font-size="12" fill="var(--ink)" text-anchor="start" font-weight="700" style="font-family:var(--mono)">GET /images/cat.png HTTP/1.1</text><rect x="22" y="80" width="130.39999999999998" height="22" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/><text x="26" y="96" font-size="12" fill="var(--ink)" text-anchor="start" style="font-family:var(--mono)">Host: example.com</text><text x="26" y="118" font-size="12" fill="var(--ink)" text-anchor="start" style="font-family:var(--mono)">User-Agent: Chrome</text><text x="26" y="140" font-size="12" fill="var(--ink)" text-anchor="start" style="font-family:var(--mono)">Accept: image/png</text><text x="26" y="176" font-size="10.5" fill="var(--ink-3)" text-anchor="start">（ボディ：フォームの入力などを送るときだけ）</text><text x="362" y="67" font-size="10.5" fill="var(--accent)" text-anchor="end" font-weight="700">← メソッドとパス</text><text x="362" y="118" font-size="10.5" fill="var(--ink-2)" text-anchor="end" font-weight="700">← ヘッダー</text><text x="390" y="22" font-size="12.5" fill="var(--ink)" text-anchor="start" font-weight="700">② サーバーが返す（レスポンス）</text><rect x="390" y="34" width="360" height="160" rx="6" fill="var(--inset)" stroke="var(--ink-3)" stroke-width="1.2"/><rect x="466.8" y="50" width="51.199999999999996" height="24" rx="3" fill="var(--allow-soft)" stroke="var(--allow)" stroke-width="1"/><text x="406" y="67" font-size="12" fill="var(--ink)" text-anchor="start" font-weight="700" style="font-family:var(--mono)">HTTP/1.1 200 OK</text><text x="406" y="96" font-size="12" fill="var(--ink)" text-anchor="start" style="font-family:var(--mono)">Content-Type: image/png</text><text x="406" y="118" font-size="12" fill="var(--ink)" text-anchor="start" style="font-family:var(--mono)">Content-Length: 34567</text><text x="406" y="176" font-size="10.5" fill="var(--ink-3)" text-anchor="start">（ボディ：画像のデータ本体）</text><text x="742" y="67" font-size="10.5" fill="var(--allow)" text-anchor="end" font-weight="700">← ステータスコード</text><text x="742" y="107" font-size="10.5" fill="var(--ink-2)" text-anchor="end" font-weight="700">← ヘッダー</text><text x="380" y="228" font-size="12" fill="var(--accent)" text-anchor="middle" font-weight="700">ALB はこの文字を読み、Host（example.com）とパス（/images/…）で配り先を決める</text><text x="380" y="254" font-size="11.5" fill="var(--ink-2)" text-anchor="middle">NLB はこの中身を開けずに、宛先の IP とポート（443 など）だけを見て配る</text></svg>
+  </div>
+  <figcaption><strong>HTTP の中身は、人が読めるただの文字。</strong>ブラウザは「何をしたいか（メソッド。<code>GET</code> は「ください」）」と「どれを（パス）」、それに補足情報（ヘッダー）を送る。サーバーは結果の番号（ステータスコード）と中身（ボディ）を返す。青い部分が、ALB が振り分けに使うところ。</figcaption>
+</figure>
+  <p>HTTP は必ず「リクエスト（頼む）」と「レスポンス（返す）」の1往復です。Web ページを1枚開くと、HTML・画像・CSS などに対して、この往復が何十回も起きています。返事の1行目のステータスコードは、試験でも見かける次の番号を押さえておけば十分です。</p>
+  <div class="tw"><table>
+    <thead><tr><th>ステータスコード</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>200</td><td>成功</td></tr>
+      <tr><td>301 / 302</td><td>別の場所へ移動した（移動先へ案内する）</td></tr>
+      <tr><td>403</td><td>権限がない</td></tr>
+      <tr><td>404</td><td>見つからない</td></tr>
+      <tr><td>500 番台</td><td>サーバー側の失敗。<strong>503</strong> は「混んでいて今は受けられない」（S3 講義の「503 Slow Down」もこれ）</td></tr>
+    </tbody>
+  </table></div>
+  <p>HTTPS は、この文字のやり取りを TLS で暗号化したものです。中身の形は同じで、途中の人には読めなくなります。それでも ALB が中身を読めるのは、ALB のリスナーに証明書を置き、ALB のところで暗号を解いているからです。</p>
+  <div class="note"><span class="label">自分の目で見る</span>
+    <p>Chrome で適当なページを開いて F12 キーを押し、「Network」（ネットワーク）タブを選んで再読み込みします。一覧の行をクリックすると、上の図と同じリクエストとレスポンスが見えます。「Status」の列に並ぶ 200 や 404 がステータスコードです。</p></div>
   <figure>
   <div class="fig">
     <svg viewBox="0 0 760 268" width="760" height="268" style="width:100%;min-width:560px;height:auto;display:block" role="img" aria-label="左はALBがパスやホスト名で3つのターゲットグループに振り分ける。右はNLBがAZごとに固定のElastic IPを持ち、取引先のファイアウォールに登録できる"><text x="10" y="22" font-size="12.5" fill="var(--ink)" text-anchor="start" font-weight="700">ALB：中身を読んで振り分ける</text><rect x="120" y="40" width="130" height="42" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/><text x="185.0" y="59.0" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB</text><text x="185.0" y="74.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">DNS 名でアクセス</text><line x1="185" y1="82" x2="73.7" y2="145.1" stroke="var(--allow)" stroke-width="2"/><polygon points="65.0,150.0 71.0,140.3 76.4,149.9" fill="var(--allow)"/><rect x="10" y="150" width="110" height="42" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="65.0" y="169.0" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">コンテナ</text><text x="65.0" y="184.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">TG-A</text><rect x="81.1" y="110.5" width="45.8" height="16.5" rx="3" fill="var(--surface)"/><text x="104" y="120" font-size="10.5" fill="var(--allow)" text-anchor="middle" font-weight="700">/api/*</text><line x1="185" y1="82" x2="185.0" y2="140.0" stroke="var(--allow)" stroke-width="2"/><polygon points="185.0,150.0 179.5,140.0 190.5,140.0" fill="var(--allow)"/><rect x="130" y="150" width="110" height="42" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="185.0" y="169.0" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">EC2</text><text x="185.0" y="184.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">TG-B</text><rect x="152.7" y="110.5" width="64.7" height="16.5" rx="3" fill="var(--surface)"/><text x="185" y="120" font-size="10.5" fill="var(--allow)" text-anchor="middle" font-weight="700">/images/*</text><line x1="185" y1="82" x2="296.3" y2="145.1" stroke="var(--allow)" stroke-width="2"/><polygon points="305.0,150.0 293.6,149.9 299.0,140.3" fill="var(--allow)"/><rect x="250" y="150" width="110" height="42" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="305.0" y="169.0" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">Lambda</text><text x="305.0" y="184.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">TG-C</text><rect x="241.9" y="110.5" width="52.1" height="16.5" rx="3" fill="var(--surface)"/><text x="268" y="120" font-size="10.5" fill="var(--allow)" text-anchor="middle" font-weight="700">admin.*</text><text x="185" y="230" font-size="11.5" fill="var(--ink-2)" text-anchor="middle">DNS 名の裏の IP は変わる</text><text x="185" y="252" font-size="11.5" fill="var(--deny)" text-anchor="middle" font-weight="700">→ 相手の FW に IP を登録できない</text><line x1="382" y1="14" x2="382" y2="266" stroke="var(--line)" stroke-width="1.2"/><text x="400" y="22" font-size="12.5" fill="var(--ink)" text-anchor="start" font-weight="700">NLB：固定 IP で受ける</text><rect x="500" y="36" width="150" height="44" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="575.0" y="56.0" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">取引先のサーバー</text><text x="575.0" y="71.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">FW で宛先 IP を許可制</text><line x1="575" y1="80" x2="575.0" y2="110.0" stroke="var(--allow)" stroke-width="2.2"/><polygon points="575.0,120.0 569.5,110.0 580.5,110.0" fill="var(--allow)"/><text x="586" y="104" font-size="10.5" fill="var(--allow)" text-anchor="start" font-weight="700">許可リストの IP 宛て</text><rect x="500" y="120" width="150" height="40" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/><text x="575.0" y="144.6" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="700">NLB</text><text x="575" y="184" font-size="11" fill="var(--accent)" text-anchor="middle" font-weight="700">AZ-a：EIP 203.0.113.10</text><text x="575" y="202" font-size="11" fill="var(--accent)" text-anchor="middle" font-weight="700">AZ-c：EIP 203.0.113.20</text><text x="575" y="240" font-size="11.5" fill="var(--allow)" text-anchor="middle" font-weight="700">IP が変わらない・UDP も通る</text></svg>
@@ -446,6 +473,23 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
   </table></div>
   <p>WAF は HTTP の中身を読んで判断するので、HTTP の中身を読める ALB にしか付けられません。</p>
 
+  <h3>なぜ ALB の IP は変わるのか ―― 固定 IP が要るときの3つの形</h3>
+  <figure>
+  <div class="fig">
+    <svg viewBox="0 0 760 280" width="760" height="280" style="width:100%;min-width:560px;height:auto;display:block" role="img" aria-label="上にALBのDNS名があり、変わらない。左はある日のALBで2台、右は台が増えて1台が交換された後の3台で、IPアドレスが入れ替わっている。DNS名で引く利用者は届き、古いIPをファイアウォールに登録した取引先は届かない"><rect x="150" y="18" width="460" height="30" rx="15.0" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.5"/><text x="380.0" y="37.025" font-size="11.5" fill="var(--ink-2)" text-anchor="middle">DNS 名：my-alb-123.ap-northeast-1.elb.amazonaws.com（変わらない）</text><line x1="260" y1="48" x2="193.2" y2="94.3" stroke="var(--ink-3)" stroke-width="1.8"/><polygon points="185.0,100.0 190.1,89.8 196.4,98.8" fill="var(--ink-3)"/><line x1="500" y1="48" x2="566.8" y2="94.3" stroke="var(--ink-3)" stroke-width="1.8"/><polygon points="575.0,100.0 563.6,98.8 569.9,89.8" fill="var(--ink-3)"/><rect x="300.4" y="72.5" width="159.2" height="16.5" rx="3" fill="var(--surface)"/><text x="380" y="82" font-size="10.5" fill="var(--ink-2)" text-anchor="middle" font-weight="700">AWS が名前の指す先を更新する</text><rect x="20" y="100" width="330" height="100" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="36" y="120" font-size="11.5" fill="var(--accent)" text-anchor="start" font-weight="700">ある日の ALB（中身は台の集まり）</text><rect x="40" y="132" width="140" height="50" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="110.0" y="155.0" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB の台</text><text x="110.0" y="170.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">198.51.100.10</text><rect x="190" y="132" width="140" height="50" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="260.0" y="155.0" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB の台</text><text x="260.0" y="170.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">198.51.100.20</text><rect x="410" y="100" width="330" height="100" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="426" y="120" font-size="11.5" fill="var(--accent)" text-anchor="start" font-weight="700">台が増え、1台が交換された後</text><rect x="424" y="132" width="96" height="50" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="472.0" y="155.0" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB の台</text><text x="472.0" y="170.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">198.51.100.20</text><rect x="530" y="132" width="96" height="50" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="578.0" y="155.0" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB の台</text><text x="578.0" y="170.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">198.51.100.31</text><rect x="636" y="132" width="96" height="50" rx="6" fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1.6"/><text x="684.0" y="155.0" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">ALB の台</text><text x="684.0" y="170.0" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">198.51.100.32</text><circle cx="36" cy="238" r="10" fill="var(--allow)"/><polyline points="31.5,238.0 35.0,241.8 41.0,234.2" fill="none" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><text x="54" y="243" font-size="12" fill="var(--ink)" text-anchor="start" font-weight="700">毎回 DNS 名で引く利用者</text><text x="54" y="263" font-size="11.5" fill="var(--allow)" text-anchor="start" font-weight="700">→ いつも今の IP に届く</text><circle cx="426" cy="238" r="10" fill="var(--deny)"/><line x1="421.5" y1="233.5" x2="430.5" y2="242.5" stroke="var(--bg)" stroke-width="2.4"/><line x1="421.5" y1="242.5" x2="430.5" y2="233.5" stroke="var(--bg)" stroke-width="2.4"/><text x="444" y="243" font-size="12" fill="var(--ink)" text-anchor="start" font-weight="700">198.51.100.10 だけを FW に登録した取引先</text><text x="444" y="263" font-size="11.5" fill="var(--deny)" text-anchor="start" font-weight="700">→ 交換された後は届かない</text></svg>
+  </div>
+  <figcaption><strong>ALB の IP が変わるのは、中身が入れ替わる台の集まりだから。</strong>ALB は HTTP の中身を読む重い仕事をするので、AWS が負荷に合わせて裏の台を増やしたり減らしたりし、故障や更新のたびに交換する。DNS 名は変わらず、AWS がその名前の指す先を更新するので、毎回 DNS 名で引く利用者は困らない。困るのは、引いた IP をファイアウォールや設定ファイルに固定で書いたとき。</figcaption>
+</figure>
+  <p>相手のファイアウォールに IP を登録してもらう必要があるのに、ALB の機能（パスでの振り分けや WAF）も使いたい、ということもあります。固定 IP の作り方は3つあります。</p>
+  <div class="tw"><table>
+    <thead><tr><th>形</th><th>固定 IP</th><th>パスでの振り分け・WAF</th><th>向いている場面</th></tr></thead>
+    <tbody>
+      <tr><td><strong>NLB ＋ Elastic IP</strong></td><td class="yes">AZ ごとに1つ</td><td class="no">できない</td><td>HTTP の中身を読む必要がない（確認問題 Q2）</td></tr>
+      <tr><td><strong>NLB の後ろに ALB</strong></td><td class="yes">NLB の IP（EIP も可）</td><td class="yes">後ろの ALB でできる</td><td>固定 IP と ALB の機能を両方使いたい。NLB のターゲットグループに ALB を登録する</td></tr>
+      <tr><td><strong>ALB の前に Global Accelerator</strong></td><td class="yes">世界共通の2つ</td><td class="yes">ALB でできる</td><td>固定 IP に加えて、世界中の利用者からの経路も速くしたい</td></tr>
+    </tbody>
+  </table></div>
+
   <h3>同じ客を同じ台に送る ―― スティッキーセッション</h3>
   <p>ログイン状態やカートの中身など、客ごとの情報を<strong>セッション</strong>と呼びます。セッションを各台の中に持っていると、次のアクセスが別の台に配られたとき、ログインが切れてしまいます。そこで「同じ客は同じ台に送り続ける」設定が<strong>スティッキーセッション</strong>です（ターゲットグループの設定）。</p>
   <div class="note warn">
@@ -453,7 +497,8 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
     <p>台ごとに負荷が偏り、台が減るとその台にいた客のセッションが消える。正解になるのは「アプリを改修できない」と明記されたときだけ。設計として正しいのは、セッションを台の外の共有の置き場――<strong>ElastiCache</strong>（Amazon ElastiCache：メモリ上の高速なデータ置き場）や <strong>DynamoDB</strong>（Amazon DynamoDB：キーで素早く読み書きするデータベース）――に出して、どの台に配られても同じに動くようにすること。</p>
   </div>
   <div class="note"><span class="label">試験ではこう出る</span>
-    <p>「静的 IP」「相手のファイアウォールに IP を登録」「UDP」→ <strong>NLB</strong>。「URL のパスごとに別のサービスへ」「WAF を付けたい」→ <strong>ALB</strong>。「他社製のファイアウォールを通信の途中に挟む」→ <strong>GWLB</strong>。迷ったら「HTTP の中身を読まないと実現できないか」を自問する。</p></div>
+    <p>「静的 IP」「相手のファイアウォールに IP を登録」「UDP」→ <strong>NLB</strong>。「URL のパスごとに別のサービスへ」「WAF を付けたい」→ <strong>ALB</strong>。「他社製のファイアウォールを通信の途中に挟む」→ <strong>GWLB</strong>。迷ったら「HTTP の中身を読まないと実現できないか」を自問する。</p>
+    <p>「固定 IP と、パスでの振り分けや WAF を両方」→ <strong>NLB の後ろに ALB</strong>、または <strong>ALB の前に Global Accelerator</strong>。「世界中の利用者に、固定 IP で、経路も速く」→ <strong>Global Accelerator</strong>。</p></div>
 </section>
 
 <section id="s6" data-toc="場面5 Auto Scaling">
@@ -749,6 +794,8 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
     <div class="row"><span class="cue">台と台の通信を最速にしたい HPC</span><span class="arrow">→</span><span class="ans">クラスター配置グループ</span></div>
     <div class="row"><span class="cue">大規模な分散データベースをラック障害から守る</span><span class="arrow">→</span><span class="ans">パーティション配置グループ</span></div>
     <div class="row"><span class="cue">固定 IP を相手のファイアウォールに登録したい／UDP</span><span class="arrow">→</span><span class="ans">NLB</span></div>
+    <div class="row"><span class="cue">固定 IP と、パスでの振り分け・WAF を両方</span><span class="arrow">→</span><span class="ans">NLB の後ろに ALB／Global Accelerator</span></div>
+    <div class="row"><span class="cue">世界中の利用者に固定 IP で、経路も速く</span><span class="arrow">→</span><span class="ans">Global Accelerator</span></div>
     <div class="row"><span class="cue">URL のパスで振り分け／WAF を付けたい</span><span class="arrow">→</span><span class="ans">ALB</span></div>
     <div class="row"><span class="cue">他社製のファイアウォールを途中に挟む</span><span class="arrow">→</span><span class="ans">GWLB</span></div>
     <div class="row"><span class="cue">アプリが落ちても台が入れ替わらない</span><span class="arrow">→</span><span class="ans">ASG のヘルスチェックに ELB を加える</span></div>
@@ -800,8 +847,8 @@ footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);font-si
     </summary>
     <div class="a">
       <p><span class="correct">正解: B</span></p>
-      <p>場面4の右の図。NLB は AZ ごとに固定 IP を持ち、Elastic IP も割り当てられる。</p>
-      <p><strong>判断軸:</strong> <strong>ALB には Elastic IP を割り当てられず</strong>、DNS 名の裏で IP が変わる（C は成立しない、A は要件を満たさない）。D の GWLB は検査装置を挟むためのもの。<strong>「静的 IP」を見たら NLB</strong>。</p>
+      <p>場面4の右の図。NLB は AZ ごとに固定 IP を持ち、Elastic IP も割り当てられる。問題文の「HTTP の内容に基づく振り分けは不要」は、「パスやホスト名を読む必要がない、つまり ALB でなくてよい」という意味。</p>
+      <p><strong>判断軸:</strong> <strong>ALB には Elastic IP を割り当てられず</strong>、DNS 名の裏で IP が変わる（場面4の「なぜ ALB の IP は変わるのか」の図。C は成立しない、A は要件を満たさない）。D の GWLB は検査装置を挟むためのもの。<strong>「静的 IP」を見たら NLB</strong>。</p>
     </div>
   </details>
 
