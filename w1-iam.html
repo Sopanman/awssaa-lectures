@@ -298,6 +298,7 @@ $ curl -H <span class="s">"X-aws-ec2-metadata-token: $TOKEN"</span> \
       <tr><td>Lambda → S3</td><td>Lambda サービスが自動で（実行ロール）</td><td><code>lambda.amazonaws.com</code></td></tr>
       <tr><td>場面2 別アカウントから</td><td>相手のユーザーが明示的に</td><td>相手のアカウント</td></tr>
       <tr><td>場面3 外部ベンダー</td><td>ベンダーのシステムが（+ ExternalId）</td><td>ベンダーのアカウント</td></tr>
+      <tr><td>社内の ID でログイン（場面2の最後）</td><td>会社のログインの仕組みで本人確認された人が</td><td>会社のログインの仕組み（IdP）</td></tr>
     </tbody>
   </table></div>
 
@@ -393,9 +394,32 @@ $ curl -H <span class="s">"X-aws-ec2-metadata-token: $TOKEN"</span> \
 
   <p>この形なら、相手部署の担当者が替わってもこちらは何もしません。相手のアカウント側で人を入れ替えるだけです。渡した鍵を回収する作業も発生しません。</p>
 
+  <h3>人が社内の ID でログインするとき ―― フェデレーション</h3>
+  <div class="note terms"><span class="label">ここで初めて出る言葉</span>
+    <dl>
+      <dt>フェデレーション</dt><dd>もとは「連合」。独立した組織どうしが、独立したまま取り決めを結んで、1つのように使えるようにすること</dd>
+      <dt>IdP<small>Identity Provider</small></dt><dd>利用者の本人確認をする側の仕組み。会社のログインの仕組み（Active Directory など）がこれにあたる</dd>
+      <dt>SAML／OIDC</dt><dd>「この人は本人だと確認した」という証明を、別のサービスに渡すための標準の決まりごと</dd>
+      <dt>IAM Identity Center<small>AWS IAM Identity Center</small></dt><dd>社内の ID で、複数の AWS アカウントにまとめてシングルサインオン（1回のログインで入れる）させるサービス</dd>
+    </dl>
+  </div>
+  <p>場面2の相手部署には IAM ユーザーがいましたが、社員が何百人もいる会社で、全員分の IAM ユーザーを AWS に作るのは現実的ではありません。そこで、<strong>会社のログインの仕組み（IdP）を信用して、そこで本人確認できた人に AWS のロールを被らせます</strong>。これが ID のフェデレーションです。AWS 側は利用者もパスワードも持たず、退職者は会社の ID を止めれば AWS にも入れなくなります。</p>
+  <p>ほかのサイトで「Google でログイン」できるのも同じ仕組みです。そのサイトは自分でパスワードを持たず、Google の本人確認を信用しています。</p>
+  <p>中で起きていることは、この講義の AssumeRole そのものです。IdP が発行した証明を STS に渡して、ロールの一時認証情報を受け取ります（SAML なら <code>AssumeRoleWithSAML</code>、OIDC なら <code>AssumeRoleWithWebIdentity</code>）。IAM Identity Center を使うと、この受け渡しを AWS がまとめて引き受けます。権限は Identity Center の「許可セット」として定義し、各アカウントにロールとして配られます。利用者はポータルから、入るアカウントとロールを選ぶだけです。</p>
+  <p>「フェデレーション」という言葉は、データの世界でも使われます。こちらは<strong>別のデータベースにあるデータを、コピーせずにその場で問い合わせる</strong>ことで、連合させる相手がログインではなくデータベースです。</p>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>ID のフェデレーション</th><th>クエリのフェデレーション</th></tr></thead>
+    <tbody>
+      <tr><td><strong>連合させるもの</strong></td><td>ログイン</td><td>データベース</td></tr>
+      <tr><td><strong>自分のところに持たないもの</strong></td><td>利用者とパスワード</td><td>データのコピー</td></tr>
+      <tr><td><strong>例</strong></td><td>社内の ID で AWS にシングルサインオン</td><td>Athena から、別のデータベースの表にコピーせずに問い合わせる（Athena はデータベース講義の場面9）</td></tr>
+    </tbody>
+  </table></div>
+
   <div class="note">
     <span class="label">試験ではこう出る</span>
     <p>「別アカウントからアクセスさせたい」→ <strong>クロスアカウントロール</strong>。「アクセスできない。原因は?」→ <strong>信頼ポリシーか、呼び出し側の sts:AssumeRole 許可のどちらかが欠けている</strong>。</p>
+    <p>SAA で「フェデレーション」と出たら、ほとんどは <strong>ID のフェデレーション</strong>。「社内の Active Directory で AWS にログインさせたい」「複数アカウントにまとめてシングルサインオン」→ <strong>IAM Identity Center</strong>。「アプリの一般利用者を Google などのアカウントでログインさせたい」→ <strong>Cognito</strong>。</p>
   </div>
 </section>
 
@@ -433,7 +457,7 @@ $ curl -H <span class="s">"X-aws-ec2-metadata-token: $TOKEN"</span> \
   <span class="k">"Principal"</span>: { <span class="k">"AWS"</span>: <span class="s">"arn:aws:iam::&lt;ベンダーのアカウント&gt;:root"</span> },
   <span class="k">"Action"</span>: <span class="s">"sts:AssumeRole"</span>,
   <span class="k">"Condition"</span>: {
-    <span class="k">"StringEquals"</span>: { <span class="s">"sts:ExternalId"</span>: <span class="s">"honda-dq-7f3a91"</span> }
+    <span class="k">"StringEquals"</span>: { <span class="s">"sts:ExternalId"</span>: <span class="s">"acme-dq-7f3a91"</span> }
   }
 }</pre>
   </div>
@@ -607,6 +631,7 @@ $ curl -H <span class="s">"X-aws-ec2-metadata-token: $TOKEN"</span> \
     <div class="row"><span class="cue">組織のすべてのアカウントで禁止</span><span class="arrow">→</span><span class="ans">SCP</span></div>
     <div class="row"><span class="cue">管理者権限があるのに操作できない</span><span class="arrow">→</span><span class="ans">SCP か権限境界を疑う</span></div>
     <div class="row"><span class="cue">オンプレミスのサーバーから AWS API</span><span class="arrow">→</span><span class="ans">IAM Roles Anywhere</span></div>
+    <div class="row"><span class="cue">「フェデレーション」と書かれている</span><span class="arrow">→</span><span class="ans">多くは ID のフェデレーション（Identity Center・SAML）</span></div>
     <div class="row"><span class="cue">社内の既存 AD でログインさせたい</span><span class="arrow">→</span><span class="ans">IAM Identity Center</span></div>
     <div class="row"><span class="cue">アプリの一般利用者を認証したい</span><span class="arrow">→</span><span class="ans">Cognito ユーザープール</span></div>
     <div class="row"><span class="cue">その利用者に直接 S3 を触らせたい</span><span class="arrow">→</span><span class="ans">Cognito IDプール</span></div>
